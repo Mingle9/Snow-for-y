@@ -1,6 +1,12 @@
 // ============================================================
-// 🎵 纯净背景音乐引擎（RAM 预加载零延迟出声 + 同步解锁微信/iOS 播放 + 弱网自动兜底）
+// 🎵 零卡顿纯净背景音乐引擎（Web Audio API 硬件独立音频线程 + iOS 静音键兼容 + 纯净直连兜底）
+// - 彻底弃用 iOS WKWebView 易断流的 <audio src="blob:...">
+// - 提前 fetch 并后台解码为 PCM 内存缓冲，点击瞬间 0ms 开唱、全片不断音不卡顿
 // ============================================================
+
+// 极小 0.05s 静音 WAV，用于在点击手势内激活老版 iOS 媒体播放通道（无视侧边静音键）
+const SILENT_WAV_DATA_URI =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
 export class ChristmasBGM {
   constructor({ customAudioUrl = './assets/bgm.mp3', volume = 0.78 } = {}) {
@@ -10,96 +16,178 @@ export class ChristmasBGM {
     this.wantPlay = false;
     this.muted = false;
     this.preloaded = false;
-    this.blobUrl = null;
-    this.audioEl = null;
+
+    this.rawArrayBuffer = null;
+    this.decodedBuffer = null;
+    this.decodePromise = null;
+
+    this.audioCtx = null;
+    this.gainNode = null;
+    this.sourceNode = null;
+    this.fallbackAudio = null;
+    this.usingFallback = false;
 
     if (this.customAudioUrl) {
-      this.audioEl = new Audio();
-      this.audioEl.loop = true;
-      this.audioEl.preload = 'auto';
-      this.audioEl.volume = 0.55;
-      this.audioEl.setAttribute('playsinline', '');
-      this.audioEl.setAttribute('webkit-playsinline', '');
-      this.audioEl.setAttribute('x5-playsinline', '');
-      this.audioEl.src = this.customAudioUrl;
+      this._prefetchArrayBuffer(0);
 
-      const tryResume = () => {
-        if (!this.wantPlay || this.muted || !this.audioEl) return;
-        if (this.audioEl.paused) {
-          const p = this.audioEl.play();
-          if (p && typeof p.then === 'function') {
-            p.then(() => {
-              this.isPlaying = true;
-              this._fadeVolumeTo(this.volume, 360);
-            }).catch(() => {});
-          }
+      // 微信回到前台或桥接就绪时自动恢复被中断的硬件音频上下文
+      const resumeIfNeeded = () => {
+        if (!this.wantPlay || this.muted) return;
+        if (this.audioCtx && (this.audioCtx.state === 'suspended' || this.audioCtx.state === 'interrupted')) {
+          this.audioCtx.resume().catch(() => {});
+        }
+        if (this.usingFallback && this.fallbackAudio && this.fallbackAudio.paused) {
+          this.fallbackAudio.play().catch(() => {});
         }
       };
 
-      // Blob 异常时自动回退到直连流式音频
-      this.audioEl.addEventListener('error', () => {
-        if (this.blobUrl && this.audioEl.src === this.blobUrl) {
-          this.audioEl.src = this.customAudioUrl;
-          this.audioEl.load();
-          if (this.wantPlay) tryResume();
-        }
+      document.addEventListener('WeixinJSBridgeReady', resumeIfNeeded, false);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) resumeIfNeeded();
       });
-
-      this.audioEl.addEventListener('canplay', () => {
-        this.preloaded = true;
-        tryResume();
-      });
-      this.audioEl.addEventListener('playing', () => {
-        this.isPlaying = true;
-        this.preloaded = true;
-      });
-
-      // 微信内置浏览器音频预就绪钩子
-      document.addEventListener('WeixinJSBridgeReady', tryResume, false);
-      window.addEventListener('pointerdown', tryResume, { passive: true });
-      window.addEventListener('touchend', tryResume, { passive: true });
-
-      // 关键：用 fetch 绕过 iOS/微信 忽略 <audio preload="auto"> 的限制，提前把音频拉进内存
-      this._prefetchIntoMemory();
     }
   }
 
-  _prefetchIntoMemory() {
-    if (typeof fetch !== 'function' || typeof URL === 'undefined' || !URL.createObjectURL) return;
-    fetch(this.customAudioUrl)
+  _ensureAudioContext() {
+    if (this.audioCtx) return this.audioCtx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      this.audioCtx = new AC();
+      this.gainNode = this.audioCtx.createGain();
+      this.gainNode.gain.value = 0.48;
+      this.gainNode.connect(this.audioCtx.destination);
+    } catch (_) {
+      this.audioCtx = null;
+    }
+    return this.audioCtx;
+  }
+
+  _prefetchArrayBuffer(retry = 0) {
+    if (typeof fetch !== 'function') return;
+    const url = retry > 0 ? `${this.customAudioUrl}?r=${retry}` : this.customAudioUrl;
+    fetch(url)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.blob();
+        return res.arrayBuffer();
       })
-      .then((blob) => {
-        if (!this.audioEl) return;
-        // 如果用户已经开始播放流式音频，不再中途切源避免卡顿
-        if (this.wantPlay || this.isPlaying) {
-          this.preloaded = true;
-          return;
-        }
-        const mp3Blob = blob.type ? blob : new Blob([blob], { type: 'audio/mpeg' });
-        this.blobUrl = URL.createObjectURL(mp3Blob);
-        this.audioEl.src = this.blobUrl;
-        this.audioEl.load();
+      .then((buf) => {
+        this.rawArrayBuffer = buf;
         this.preloaded = true;
+        // 提前在后台完成硬件解码，点击时真正 0ms 秒响
+        const ctx = this._ensureAudioContext();
+        if (ctx) {
+          this._decodeOnce(ctx);
+        }
       })
       .catch(() => {
-        // 静默回退到默认流式加载
+        if (retry < 2) {
+          setTimeout(() => this._prefetchArrayBuffer(retry + 1), 800 * (retry + 1));
+        }
       });
+  }
+
+  _decodeOnce(ctx) {
+    if (this.decodedBuffer) return Promise.resolve(this.decodedBuffer);
+    if (this.decodePromise) return this.decodePromise;
+    if (!this.rawArrayBuffer || !ctx) return Promise.resolve(null);
+
+    const copy = this.rawArrayBuffer.slice(0);
+    this.decodePromise = new Promise((resolve) => {
+      try {
+        const ret = ctx.decodeAudioData(
+          copy,
+          (decoded) => {
+            this.decodedBuffer = decoded;
+            resolve(decoded);
+          },
+          () => resolve(null)
+        );
+        if (ret && typeof ret.then === 'function') {
+          ret
+            .then((decoded) => {
+              this.decodedBuffer = decoded;
+              resolve(decoded);
+            })
+            .catch(() => resolve(null));
+        }
+      } catch (_) {
+        resolve(null);
+      }
+    });
+    return this.decodePromise;
+  }
+
+  _kickSilentChannel() {
+    try {
+      if (navigator.audioSession && 'type' in navigator.audioSession) {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (_) {}
+    try {
+      const kicker = new Audio(SILENT_WAV_DATA_URI);
+      kicker.setAttribute('playsinline', '');
+      kicker.setAttribute('webkit-playsinline', '');
+      kicker.play().catch(() => {});
+    } catch (_) {}
+  }
+
+  _startBufferNode(decoded, fireOnce) {
+    if (!this.audioCtx || !this.gainNode || !decoded) {
+      this._startFallbackStreaming(fireOnce);
+      return;
+    }
+    if (this.sourceNode) {
+      try {
+        this.sourceNode.stop();
+      } catch (_) {}
+      this.sourceNode = null;
+    }
+
+    const src = this.audioCtx.createBufferSource();
+    src.buffer = decoded;
+    src.loop = true;
+    src.connect(this.gainNode);
+
+    const now = this.audioCtx.currentTime;
+    const targetGain = this.muted ? 0 : this.volume;
+    this.gainNode.gain.cancelScheduledValues(now);
+    this.gainNode.gain.setValueAtTime(this.muted ? 0 : Math.min(0.48, targetGain), now);
+    this.gainNode.gain.linearRampToValueAtTime(targetGain, now + 0.35);
+
+    src.start(0);
+    this.sourceNode = src;
+    this.isPlaying = true;
+    this.usingFallback = false;
+    fireOnce();
+  }
+
+  _startFallbackStreaming(fireOnce) {
+    if (!this.fallbackAudio) {
+      const el = new Audio(this.customAudioUrl);
+      el.loop = true;
+      el.preload = 'auto';
+      el.volume = this.muted ? 0 : this.volume;
+      el.setAttribute('playsinline', '');
+      el.setAttribute('webkit-playsinline', '');
+      el.setAttribute('x5-playsinline', '');
+      this.fallbackAudio = el;
+    }
+    this.usingFallback = true;
+    this.fallbackAudio.muted = this.muted;
+    this.fallbackAudio.addEventListener('playing', fireOnce, { once: true });
+    setTimeout(fireOnce, 1200);
+    const p = this.fallbackAudio.play();
+    this.isPlaying = true;
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        this.isPlaying = false;
+        fireOnce();
+      });
+    }
   }
 
   start(onStarted) {
-    if (!this.audioEl) {
-      if (typeof onStarted === 'function') onStarted();
-      return false;
-    }
-    this.wantPlay = true;
-    if (this.isPlaying && !this.audioEl.paused) {
-      if (typeof onStarted === 'function') onStarted();
-      return false;
-    }
-
     let fired = false;
     const fireOnce = () => {
       if (fired) return;
@@ -107,50 +195,66 @@ export class ChristmasBGM {
       if (typeof onStarted === 'function') onStarted();
     };
 
-    if (typeof onStarted === 'function') {
-      if (this.preloaded || this.audioEl.readyState >= 2) {
-        // 已在内存或已就绪：零延迟直接同步开演
-        fireOnce();
-      } else {
-        // 极端兜底：等音频真正发声再启动写字，最多等 1.4s 保证音画卡点不跑偏
-        this.audioEl.addEventListener('playing', fireOnce, { once: true });
-        setTimeout(fireOnce, 1400);
-      }
+    if (!this.customAudioUrl) {
+      fireOnce();
+      return false;
     }
 
-    this.audioEl.volume = 0.55;
-    const p = this.audioEl.play();
-    this.isPlaying = true;
-    this._fadeVolumeTo(this.volume, 360);
-    if (p && typeof p.catch === 'function') {
-      p.catch(() => {
-        this.isPlaying = false;
-        fireOnce();
-      });
+    if (this.wantPlay || this.isPlaying) {
+      if (this.audioCtx && this.audioCtx.state !== 'running' && !this.muted) {
+        this.audioCtx.resume().catch(() => {});
+      }
+      fireOnce();
+      return false;
     }
+    this.wantPlay = true;
+
+    // 必须在点击手势同步栈内激活 iOS 媒体会话并 resume AudioContext
+    this._kickSilentChannel();
+    const ctx = this._ensureAudioContext();
+    if (ctx && ctx.state !== 'running') {
+      ctx.resume().catch(() => {});
+    }
+
+    if (ctx && this.decodedBuffer) {
+      this._startBufferNode(this.decodedBuffer, fireOnce);
+      return true;
+    }
+
+    if (ctx && this.rawArrayBuffer) {
+      this._decodeOnce(ctx).then((decoded) => {
+        if (!this.wantPlay) return;
+        if (decoded) {
+          if (ctx.state !== 'running') ctx.resume().catch(() => {});
+          this._startBufferNode(decoded, fireOnce);
+        } else {
+          this._startFallbackStreaming(fireOnce);
+        }
+      });
+      return true;
+    }
+
+    // 若极端慢网下 fetch 尚未完成，直接使用纯净 URL 流式播放（绝不用 blob:）
+    this._startFallbackStreaming(fireOnce);
     return true;
   }
 
-  _fadeVolumeTo(target, durationMs = 1000) {
-    if (!this.audioEl) return;
-    const startVol = this.audioEl.volume;
-    const startTime = performance.now();
-    const tick = (now) => {
-      if (!this.isPlaying) return;
-      const t = Math.min(1, (now - startTime) / durationMs);
-      this.audioEl.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * t));
-      if (t < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }
-
   toggleMute() {
-    if (!this.audioEl) return this.muted;
     this.muted = !this.muted;
-    this.audioEl.muted = this.muted;
-    if (!this.muted && this.audioEl.paused) {
-      this.audioEl.play().catch(() => {});
-      this.isPlaying = true;
+    if (this.audioCtx && this.gainNode && !this.usingFallback) {
+      if (!this.muted && this.audioCtx.state !== 'running') {
+        this.audioCtx.resume().catch(() => {});
+      }
+      const now = this.audioCtx.currentTime;
+      this.gainNode.gain.cancelScheduledValues(now);
+      this.gainNode.gain.setTargetAtTime(this.muted ? 0 : this.volume, now, 0.05);
+    }
+    if (this.fallbackAudio) {
+      this.fallbackAudio.muted = this.muted;
+      if (!this.muted && this.usingFallback && this.fallbackAudio.paused) {
+        this.fallbackAudio.play().catch(() => {});
+        this.isPlaying = true;
+      }
     }
     return this.muted;
   }
@@ -160,7 +264,16 @@ export class ChristmasBGM {
   }
 
   stop() {
+    this.wantPlay = false;
     this.isPlaying = false;
-    if (this.audioEl) this.audioEl.pause();
+    if (this.sourceNode) {
+      try {
+        this.sourceNode.stop();
+      } catch (_) {}
+      this.sourceNode = null;
+    }
+    if (this.fallbackAudio) {
+      this.fallbackAudio.pause();
+    }
   }
 }
