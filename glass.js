@@ -83,7 +83,7 @@ export class RealisticFrostedGlass {
     this.onAutoEnter = cb;
   }
 
-  _preloadHandwritingMask() {
+  _preloadHandwritingMask(retry = 0) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
@@ -95,7 +95,12 @@ export class RealisticFrostedGlass {
         this.render(true);
       }
     };
-    img.src = './assets/handwriting_mask.png';
+    img.onerror = () => {
+      if (retry < 2) {
+        setTimeout(() => this._preloadHandwritingMask(retry + 1), 650 * (retry + 1));
+      }
+    };
+    img.src = retry > 0 ? `./assets/handwriting_mask.png?r=${retry}` : './assets/handwriting_mask.png';
   }
 
   _seedAtmosphere() {

@@ -4,7 +4,7 @@
 
 import { GIFT_CONFIG } from './config.js?v=12';
 import { ChristmasBGM } from './bgm.js?v=18';
-import { RealisticFrostedGlass } from './glass.js?v=5';
+import { RealisticFrostedGlass } from './glass.js?v=19';
 import { NativeHiDPISnowletterStage } from './snowletterTree.js?v=15';
 import { CoupleDollsStage } from './coupleDolls.js?v=18';
 import { ChristmasScene } from './scene.js?v=15';
@@ -15,6 +15,7 @@ const introGlassPane = document.getElementById('intro-glass-pane');
 const introGlassCanvas = document.getElementById('intro-glass-canvas');
 
 const entryVeil = document.getElementById('entry-veil');
+const entryVeilTitle = document.getElementById('entry-veil-title');
 const bgmToggle = document.getElementById('bgm-toggle');
 const bgmIconOn = bgmToggle.querySelector('.bgm-icon-on');
 const bgmIconOff = bgmToggle.querySelector('.bgm-icon-off');
@@ -81,10 +82,40 @@ glass.setOnAutoEnter(() => {
 });
 
 // ==========================================================
-// 0. 开场极简入口：轻触「点亮今晚的雪 ✨」同步解锁 BGM 并启动起雾玻璃自动手写！
+// 0. 开场极简入口：等待玩偶与手写蒙版缓冲就绪（免梯冷启不缺素材）后再亮起，轻触同步解锁 BGM 并启动起雾手写！
 // ==========================================================
+let assetsReady = false;
+
+function markEntryReady() {
+  if (assetsReady) return;
+  assetsReady = true;
+  entryVeil.classList.remove('loading');
+  if (entryVeilTitle) {
+    entryVeilTitle.innerHTML = '予忆，今晚的雪只为你落下 <span class="entry-veil-spark">✨</span>';
+  }
+}
+
+(function waitCoreAssetsReady() {
+  const startAt = performance.now();
+  const check = () => {
+    if (assetsReady) return;
+    const elapsed = performance.now() - startAt;
+    const visualReady = Boolean(coupleDolls.ready && glass.maskImgReady);
+    const audioReady = !bgm.audioEl || bgm.audioEl.readyState >= 2;
+    // 1. 视觉核心（玩偶 + 手写蒙版）与音乐缓冲均就绪 -> 立刻亮起
+    // 2. iOS 微信在点击前可能暂停音频预缓冲：视觉就绪且等待满 1.1s 即亮起
+    // 3. 极端慢网最多等待 5.5s 自动放行，绝不卡死
+    if ((visualReady && (audioReady || elapsed >= 1100)) || elapsed >= 5500) {
+      markEntryReady();
+      return;
+    }
+    setTimeout(check, 90);
+  };
+  check();
+})();
+
 function awakenExperience() {
-  if (awakened) return;
+  if (awakened || !assetsReady) return;
   awakened = true;
 
   bgm.start();

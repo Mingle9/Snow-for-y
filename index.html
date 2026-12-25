@@ -16,7 +16,7 @@
   <link rel="preload" as="image" href="./assets/couple_dolls_cute.webp" fetchpriority="high" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2307122a'/%3E%3Cpath d='M32 10l5.6 14.8L53 26.2 40.8 36l3.7 15.2L32 43l-12.5 8.2L23.2 36 11 26.2l15.4-1.4z' fill='%23ffe39e'/%3E%3C/svg%3E" />
   <title>Y Merry Christmas</title>
-  <link rel="stylesheet" href="./style.css?v=15" />
+  <link rel="stylesheet" href="./style.css?v=19" />
 </head>
 <body>
   <!-- 1. 底层：暗夜蓝粉油画夜空 + 暖光路灯 + 原版可爱 Q 版双人玩偶 + 3D 细雪散景 -->
@@ -46,11 +46,11 @@
     <canvas id="intro-glass-canvas"></canvas>
   </div>
 
-  <!-- 4.5 开场极简浪漫音频解锁引导层（轻触即同步解锁 BGM 并启动起雾手写动画，100% 兼容微信 iOS/Android） -->
-  <div id="entry-veil" class="entry-veil" role="button" tabindex="0" aria-label="予忆，今晚的雪只为你落下">
+  <!-- 4.5 开场极简浪漫音频解锁引导层（核心素材缓冲就绪后再亮起入口，避免免梯首开漏玩偶或静音） -->
+  <div id="entry-veil" class="entry-veil loading" role="button" tabindex="0" aria-label="予忆，今晚的雪只为你落下">
     <div class="entry-veil-inner">
       <div class="entry-veil-line"></div>
-      <p class="entry-veil-title">予忆，今晚的雪只为你落下 <span class="entry-veil-spark">✨</span></p>
+      <p id="entry-veil-title" class="entry-veil-title">正在准备今晚的雪…</p>
       <div class="entry-veil-line"></div>
     </div>
   </div>
@@ -201,6 +201,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=18"></script>
+  <script type="module" src="./app.js?v=19"></script>
 </body>
 </html>

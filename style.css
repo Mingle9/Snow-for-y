@@ -236,6 +236,15 @@ body.dolls-closeup .final-gift-replay {
   transition: opacity 0.85s ease;
 }
 
+.entry-veil.loading {
+  cursor: default;
+}
+
+.entry-veil.loading .entry-veil-title {
+  opacity: 0.66;
+  letter-spacing: 0.24em;
+}
+
 .entry-veil.fade-out {
   opacity: 0;
   pointer-events: none;
