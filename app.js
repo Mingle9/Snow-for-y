@@ -3,7 +3,7 @@
 // ============================================================
 
 import { GIFT_CONFIG } from './config.js?v=12';
-import { ChristmasBGM } from './bgm.js?v=21';
+import { ChristmasBGM } from './bgm.js?v=22';
 import { RealisticFrostedGlass } from './glass.js?v=19';
 import { NativeHiDPISnowletterStage } from './snowletterTree.js?v=15';
 import { CoupleDollsStage } from './coupleDolls.js?v=18';
@@ -101,8 +101,8 @@ function markEntryReady() {
     if (assetsReady) return;
     const elapsed = performance.now() - startAt;
     const visualReady = Boolean(coupleDolls.ready && glass.maskImgReady);
-    const audioReady = Boolean(bgm.decodedBuffer || bgm.preloaded);
-    // 1. 视觉核心（玩偶 + 手写蒙版）与音乐 PCM 预载均就绪 -> 立刻亮起入口，硬件线程 0ms 秒响不断音！
+    const audioReady = Boolean(bgm.preloaded || !bgm.audioEl || bgm.audioEl.readyState >= 3);
+    // 1. 视觉核心（玩偶 + 手写蒙版）与本地 HTTP 缓存预热均就绪 -> 立刻亮起入口！
     // 2. 极端慢网最多等待 8.5s 自动放行，绝不卡死
     if ((visualReady && audioReady) || elapsed >= 8500) {
       markEntryReady();
