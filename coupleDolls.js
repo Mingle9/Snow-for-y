@@ -7,7 +7,7 @@
 const TAU = Math.PI * 2;
 
 export class CoupleDollsStage {
-  constructor(src = './assets/couple_dolls_cute.png') {
+  constructor(src = './assets/couple_dolls_cute.webp') {
     this.src = src;
     this.ready = false;
     this.w = 773;
@@ -51,14 +51,19 @@ export class CoupleDollsStage {
     this._loadAndPreprocess();
   }
 
-  _loadAndPreprocess() {
+  _loadAndPreprocess(retry = 0) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       this._preprocessOnce(img);
       this.ready = true;
     };
-    img.src = this.src;
+    img.onerror = () => {
+      if (retry < 2) {
+        setTimeout(() => this._loadAndPreprocess(retry + 1), 650 * (retry + 1));
+      }
+    };
+    img.src = retry > 0 ? `${this.src}?r=${retry}` : this.src;
   }
 
   // ==========================================================

@@ -3,10 +3,10 @@
 // ============================================================
 
 import { GIFT_CONFIG } from './config.js?v=12';
-import { ChristmasBGM } from './bgm.js?v=5';
+import { ChristmasBGM } from './bgm.js?v=18';
 import { RealisticFrostedGlass } from './glass.js?v=5';
 import { NativeHiDPISnowletterStage } from './snowletterTree.js?v=15';
-import { CoupleDollsStage } from './coupleDolls.js?v=17';
+import { CoupleDollsStage } from './coupleDolls.js?v=18';
 import { ChristmasScene } from './scene.js?v=15';
 
 const sceneCanvas = document.getElementById('scene-canvas');
@@ -58,7 +58,7 @@ const bgm = new ChristmasBGM({
 
 const glass = new RealisticFrostedGlass(introGlassPane, introGlassCanvas, [sceneCanvas, treeCanvas]);
 const snowletterStage = new NativeHiDPISnowletterStage(treeCanvas, GIFT_CONFIG.photos);
-const coupleDolls = new CoupleDollsStage('./assets/couple_dolls_cute.png');
+const coupleDolls = new CoupleDollsStage('./assets/couple_dolls_cute.webp');
 
 // 左上角 Leo、右下角 Q 签名与偏左上角金色花体 Merry Christmas：穿窗且树顶金星点亮后再柔和淡入！
 snowletterStage.setOnStarLit(() => {
