@@ -3,7 +3,7 @@
 // ============================================================
 
 import { GIFT_CONFIG } from './config.js?v=12';
-import { ChristmasBGM } from './bgm.js?v=18';
+import { ChristmasBGM } from './bgm.js?v=20';
 import { RealisticFrostedGlass } from './glass.js?v=19';
 import { NativeHiDPISnowletterStage } from './snowletterTree.js?v=15';
 import { CoupleDollsStage } from './coupleDolls.js?v=18';
@@ -101,15 +101,14 @@ function markEntryReady() {
     if (assetsReady) return;
     const elapsed = performance.now() - startAt;
     const visualReady = Boolean(coupleDolls.ready && glass.maskImgReady);
-    const audioReady = !bgm.audioEl || bgm.audioEl.readyState >= 2;
-    // 1. 视觉核心（玩偶 + 手写蒙版）与音乐缓冲均就绪 -> 立刻亮起
-    // 2. iOS 微信在点击前可能暂停音频预缓冲：视觉就绪且等待满 1.1s 即亮起
-    // 3. 极端慢网最多等待 5.5s 自动放行，绝不卡死
-    if ((visualReady && (audioReady || elapsed >= 1100)) || elapsed >= 5500) {
+    const audioReady = Boolean(bgm.preloaded || !bgm.audioEl || bgm.audioEl.readyState >= 2);
+    // 1. 视觉核心（玩偶 + 手写蒙版）与音乐均已预载进内存 -> 立刻亮起入口，点击 0ms 秒响！
+    // 2. 极端慢网最多等待 6.5s 自动放行，绝不卡死
+    if ((visualReady && audioReady) || elapsed >= 6500) {
       markEntryReady();
       return;
     }
-    setTimeout(check, 90);
+    setTimeout(check, 80);
   };
   check();
 })();
@@ -118,8 +117,9 @@ function awakenExperience() {
   if (awakened || !assetsReady) return;
   awakened = true;
 
-  bgm.start();
-  glass.startHandwriting();
+  bgm.start(() => {
+    glass.startHandwriting();
+  });
 
   entryVeil.classList.add('fade-out');
   setTimeout(() => entryVeil.classList.add('hidden'), 900);
