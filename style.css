@@ -1,0 +1,886 @@
+/* ============================================================
+   🎨 深邃暗夜蓝粉油画风 · 原生超清 Snowletter 圣诞夜样式
+   ============================================================ */
+
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/caveat-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Pinyon Script";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/pinyon-script.woff2") format("woff2");
+}
+
+:root {
+  --font-serif: "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #030816;
+  color: #f4f6ff;
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#scene-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  display: block;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.tree-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  display: block;
+  pointer-events: none;
+}
+
+.oil-canvas-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: soft-light;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 245, 255, 0.2) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(168, 204, 255, 0.18) 0 1px, transparent 1px 4px),
+    radial-gradient(circle at 52% 48%, transparent 50%, rgba(2, 5, 16, 0.72) 100%);
+}
+
+/* 左上角 Leo & 右下角 Q 原版艺术钢笔签名（穿窗且树顶金星点亮后再柔和淡入，绝不出现在开场黑屏与玻璃层上） */
+.corner-signature {
+  position: fixed;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 0 8px rgba(182, 214, 255, 0.24));
+  transition: opacity 1.8s ease;
+}
+
+.corner-signature.visible {
+  opacity: 0.46;
+}
+
+.sig-top-left.visible {
+  opacity: 0.32;
+}
+
+.corner-signature img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sig-top-left {
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  width: clamp(48px, 6.8vw, 72px);
+}
+
+.sig-bottom-right {
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  width: clamp(36px, 5.2vw, 52px);
+}
+
+/* 玩偶特写期间平滑淡出全部四角签名、艺术字与右上角按钮，避免文字压在玩偶头顶 */
+body.dolls-closeup .corner-signature,
+body.dolls-closeup .sky-greeting,
+body.dolls-closeup .bgm-toggle,
+body.dolls-closeup .final-gift-replay {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.48s ease !important;
+}
+
+/* 偏左上角流光香槟金花体「Merry Christmas」艺术字（与上方 Leo 拉开舒适呼吸间距） */
+.sky-greeting {
+  position: fixed;
+  top: clamp(90px, 16vh, 150px);
+  left: clamp(46px, 8.8vw, 136px);
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity 2.1s ease, transform 2.1s cubic-bezier(0.22, 1, 0.36, 1);
+  white-space: nowrap;
+}
+
+.sky-greeting.visible {
+  opacity: 0.94;
+  transform: translate3d(0, 0, 0);
+}
+
+.sky-greeting-text {
+  display: inline-block;
+  padding: 6px 14px;
+  font-family: "Pinyon Script", "Snell Roundhand", "Edwardian Script ITC", Georgia, serif;
+  font-size: clamp(38px, 5.1vw, 68px);
+  font-weight: 400;
+  letter-spacing: 0.025em;
+  line-height: 1.28;
+  background: linear-gradient(176deg, #fffdf0 0%, #fce5b2 38%, #e4b66c 76%, #fff3d2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 0 12px rgba(255, 226, 158, 0.48))
+    drop-shadow(0 2px 5px rgba(4, 10, 28, 0.72));
+}
+
+.sky-greeting-glint {
+  position: absolute;
+  top: 24%;
+  left: 47.5%;
+  font-size: clamp(13px, 1.5vw, 18px);
+  color: #fff7de;
+  text-shadow:
+    0 0 10px rgba(255, 240, 192, 0.95),
+    0 0 22px rgba(255, 212, 146, 0.72);
+  animation: greetingGlint 3.6s ease-in-out infinite;
+}
+
+@keyframes greetingGlint {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.82) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16) rotate(18deg);
+  }
+}
+
+@media (max-width: 680px) {
+  .sky-greeting {
+    top: calc(82px + env(safe-area-inset-top, 0px));
+    left: 16px;
+  }
+
+  .sky-greeting-text {
+    font-size: clamp(34px, 9.6vw, 46px);
+    padding: 4px 8px;
+  }
+}
+
+/* 开场起雾玻璃手写层：与底层画布 1:1 精确对齐，推进阶段冻结重绘并启用 GPU 加速丝滑穿出 */
+.intro-glass-pane {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9;
+  pointer-events: none;
+  transform-origin: 50% 44%;
+  will-change: transform, opacity, filter;
+}
+
+.intro-glass-pane canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#intro-glass-blur-canvas {
+  will-change: opacity;
+}
+
+/* 开场极简高质感音频解锁入口（轻触即同步解锁 BGM 并启动起雾手写动画） */
+.entry-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 48%, rgba(8, 18, 44, 0.46), rgba(3, 8, 22, 0.72));
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.85s ease;
+}
+
+.entry-veil.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.entry-veil-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 32px;
+  animation: entryFloat 3.4s ease-in-out infinite;
+}
+
+.entry-veil-line {
+  width: 72px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(242, 222, 186, 0.58), transparent);
+}
+
+.entry-veil-title {
+  font-family: "STKaiti", "Kaiti SC", "KaiTi", var(--font-serif);
+  font-size: clamp(17px, 4.2vw, 23px);
+  letter-spacing: 0.16em;
+  text-align: center;
+  line-height: 1.65;
+  color: rgba(250, 246, 255, 0.94);
+  text-shadow:
+    0 0 18px rgba(246, 224, 180, 0.34),
+    0 0 32px rgba(178, 214, 255, 0.24);
+}
+
+.entry-veil-dot {
+  color: rgba(248, 224, 178, 0.85);
+  margin: 0 2px;
+}
+
+.entry-veil-spark {
+  display: inline-block;
+  font-size: 0.9em;
+  color: #ffe8b8;
+  animation: sparkPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes entryFloat {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.86;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+@keyframes sparkPulse {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+/* 右上角极低调小音符静音/继续播放开关 + 左侧常驻最终大礼回看小礼盒图标 */
+.final-gift-replay {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: calc(58px + env(safe-area-inset-right, 0px));
+  z-index: 25;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 218, 168, 0.34);
+  background: rgba(12, 22, 50, 0.38);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: rgba(252, 232, 192, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  box-shadow: 0 0 12px rgba(245, 212, 152, 0.16);
+  transition: opacity 0.9s ease, color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+  animation: replayGiftPulse 3.6s ease-in-out infinite;
+}
+
+.final-gift-replay.visible {
+  opacity: 1;
+}
+
+.final-gift-replay:hover {
+  color: #fff6df;
+  border-color: rgba(252, 224, 166, 0.72);
+  transform: scale(1.08);
+}
+
+.final-gift-replay svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+@keyframes replayGiftPulse {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(245, 212, 152, 0.14);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(252, 220, 162, 0.36);
+  }
+}
+
+.bgm-toggle {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  z-index: 25;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(216, 232, 255, 0.22);
+  background: rgba(10, 20, 46, 0.34);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: rgba(232, 242, 255, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.8s ease, color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.bgm-toggle.visible {
+  opacity: 1;
+}
+
+.bgm-toggle:hover {
+  color: rgba(255, 244, 222, 0.92);
+  border-color: rgba(242, 216, 174, 0.5);
+  transform: scale(1.06);
+}
+
+.bgm-toggle svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.bgm-toggle.playing .bgm-icon-on {
+  animation: noteBreath 3.2s ease-in-out infinite;
+}
+
+@keyframes noteBreath {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+/* 照片 3D 超慢翻转自然揭示舞台（2.15 秒优雅转正） */
+.photo-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  perspective: 1800px;
+  background: radial-gradient(circle at 50% 45%, rgba(10, 16, 40, 0.42), rgba(2, 5, 16, 0.78));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 1.15s ease;
+  cursor: pointer;
+}
+
+.photo-stage.open {
+  opacity: 1;
+}
+
+.photo-flip-mover {
+  width: min(82vw, 392px);
+  perspective: 1800px;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  transition: transform 1.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.05s ease;
+}
+
+.photo-flip-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 4.35;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 2.15s cubic-bezier(0.22, 0.88, 0.28, 1);
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow:
+    0 26px 68px rgba(2, 5, 18, 0.74),
+    0 0 36px rgba(176, 214, 255, 0.24);
+}
+
+.flip-back {
+  transform: rotateY(180deg);
+  background:
+    linear-gradient(132deg, rgba(255, 255, 255, 0.2) 0%, rgba(220, 240, 255, 0.04) 36%, transparent 44%),
+    radial-gradient(circle at 26% 22%, rgba(186, 222, 255, 0.28), transparent 56%),
+    radial-gradient(circle at 78% 82%, rgba(244, 214, 184, 0.22), transparent 58%),
+    linear-gradient(155deg, rgba(16, 30, 62, 0.94), rgba(38, 52, 88, 0.92), rgba(76, 66, 104, 0.9));
+  border: 1px solid rgba(232, 238, 255, 0.56);
+  box-shadow:
+    0 26px 68px rgba(2, 5, 18, 0.76),
+    inset 0 0 0 8px rgba(255, 248, 236, 0.06),
+    inset 0 0 0 9px rgba(242, 224, 194, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flip-back-emblem {
+  font-size: 42px;
+  color: rgba(242, 248, 255, 0.88);
+  text-shadow: 0 0 22px rgba(196, 232, 255, 0.85), 0 0 10px rgba(255, 236, 200, 0.55);
+}
+
+.flip-front {
+  transform: rotateY(0deg);
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 14px 12px;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.98), transparent 60%),
+    linear-gradient(160deg, #fffdf9 0%, #faf4ea 68%, #f3e9dc 100%);
+  border: 1px solid rgba(255, 248, 238, 0.92);
+  box-shadow:
+    0 28px 72px rgba(2, 5, 18, 0.78),
+    0 0 38px rgba(245, 224, 192, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.polaroid-media {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #eae2d6;
+  box-shadow: inset 0 0 0 1px rgba(120, 96, 72, 0.12);
+}
+
+.polaroid-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* 暖白拍立得底部配文（偏细手写/衬线体 + 字号略微放大并略加深暖炭色，手机竖屏清晰好读） */
+.photo-caption {
+  flex: 0 0 auto;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 10px 4px;
+  font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(16px, 4.25vw, 19.5px);
+  letter-spacing: 0.08em;
+  line-height: 1.48;
+  color: #342e28;
+  text-align: center;
+}
+
+/* 拆礼盒后从盒中优雅浮起的一句话祝福卡（加宽防拆词 + 楷体衬线 + 极细暖金双框） */
+.gift-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 32;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 52%, rgba(12, 20, 48, 0.34), rgba(3, 6, 18, 0.74));
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  opacity: 0;
+  transition: opacity 0.72s ease;
+  cursor: pointer;
+}
+
+.gift-stage.open {
+  opacity: 1;
+}
+
+.gift-note-card {
+  width: min(90vw, 460px);
+  padding: 36px 32px 38px;
+  border-radius: 18px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(246, 214, 168, 0.18), transparent 54%),
+    radial-gradient(circle at 84% 88%, rgba(154, 204, 255, 0.2), transparent 58%),
+    linear-gradient(158deg, rgba(16, 26, 56, 0.92), rgba(34, 28, 62, 0.94));
+  border: 1px solid rgba(242, 212, 158, 0.54);
+  box-shadow:
+    0 26px 68px rgba(2, 5, 18, 0.76),
+    0 0 42px rgba(242, 208, 152, 0.16),
+    inset 0 0 0 6px rgba(255, 248, 232, 0.03),
+    inset 0 0 0 7px rgba(242, 212, 158, 0.22);
+  will-change: transform, opacity;
+  transition: transform 0.98s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.78s ease;
+}
+
+.gift-note-spark {
+  font-size: 18px;
+  color: #f6dfaf;
+  margin-bottom: 16px;
+  text-shadow: 0 0 14px rgba(246, 220, 162, 0.78);
+}
+
+.gift-note-text {
+  font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: clamp(17px, 4.4vw, 21px);
+  line-height: 1.98;
+  letter-spacing: 0.08em;
+  color: #fff8ee;
+  white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-shadow: 0 2px 12px rgba(8, 12, 34, 0.65);
+}
+
+/* ============================================================
+   🎁 拆完 8 个礼盒压轴彩蛋：浮空最终大礼盒 + 拍立得柔光快门 + 显影纪念短笺
+   ============================================================ */
+.final-gift-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 34;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  /* 柔和压暗 + 轻度高斯模糊（6px），既隐约留住背后的圣诞树与粉色极光，又让浮空礼盒主角感清晰立体 */
+  background: radial-gradient(circle at 50% 48%, rgba(8, 16, 40, 0.42), rgba(3, 7, 20, 0.68));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.final-gift-stage.open {
+  opacity: 1;
+}
+
+.final-gift-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  transform: scale(0.84) translateY(14px);
+  opacity: 0;
+  transition: transform 0.95s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.85s ease;
+}
+
+.final-gift-stage.open .final-gift-wrap {
+  transform: scale(1) translateY(0);
+  opacity: 1;
+}
+
+.final-gift-wrap.burst-out {
+  transform: scale(1.26) translateY(-10px);
+  opacity: 0;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.final-gift-halo {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: clamp(255px, 64vw, 340px);
+  height: clamp(255px, 64vw, 340px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(255, 236, 186, 0.5) 0%,
+    rgba(255, 174, 214, 0.28) 42%,
+    rgba(138, 178, 255, 0.08) 70%,
+    transparent 100%
+  );
+  animation: finalHaloBreath 3.2s ease-in-out infinite;
+}
+
+.final-gift-box {
+  position: relative;
+  width: clamp(168px, 42vw, 214px);
+  height: clamp(168px, 42vw, 214px);
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  filter:
+    drop-shadow(0 22px 42px rgba(2, 6, 20, 0.72))
+    drop-shadow(0 0 28px rgba(255, 224, 164, 0.48));
+  animation: finalBoxFloat 3.4s ease-in-out infinite;
+  transition: filter 0.3s ease;
+}
+
+.final-gift-box:hover {
+  filter:
+    drop-shadow(0 20px 38px rgba(2, 6, 20, 0.7))
+    drop-shadow(0 0 32px rgba(255, 232, 184, 0.58));
+}
+
+.final-gift-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.final-gift-hint {
+  font-family: "STKaiti", "Kaiti SC", "KaiTi", var(--font-serif);
+  font-size: clamp(14px, 3.8vw, 16.5px);
+  letter-spacing: 0.16em;
+  color: rgba(255, 248, 236, 0.94);
+  text-align: center;
+  text-shadow:
+    0 2px 10px rgba(2, 6, 18, 0.95),
+    0 0 18px rgba(4, 10, 28, 0.9),
+    0 0 12px rgba(252, 224, 168, 0.42);
+  animation: finalHintPulse 2.8s ease-in-out infinite;
+}
+
+.final-gift-dot {
+  color: rgba(248, 220, 168, 0.85);
+  margin: 0 2px;
+}
+
+.final-gift-spark {
+  color: #ffe8b8;
+}
+
+@keyframes finalBoxFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(-0.8deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(0.8deg);
+  }
+}
+
+@keyframes finalHaloBreath {
+  0%, 100% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.07);
+  }
+}
+
+@keyframes finalHintPulse {
+  0%, 100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 拍立得柔光快门闪烁层（持续 0.35s，暖白最高 opacity 0.45，柔润不刺眼） */
+.polaroid-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 38;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 46%, rgba(255, 252, 242, 1), rgba(255, 242, 222, 0.92));
+}
+
+.polaroid-flash.flash-active {
+  animation: polaroidShutter 0.36s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+@keyframes polaroidShutter {
+  0% {
+    opacity: 0;
+  }
+  24% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 最终纪念短笺卡片（磨砂暗夜蓝玻璃 + 双层极细香槟金边框 + 0.9s 拍立得由虚到清显影动画） */
+.final-letter-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 14px;
+  background: radial-gradient(circle at 50% 48%, rgba(10, 18, 44, 0.36), rgba(2, 6, 18, 0.74));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.68s ease;
+}
+
+.final-letter-stage.open {
+  opacity: 1;
+}
+
+.final-letter-card {
+  position: relative;
+  width: min(88vw, 386px);
+  padding: 40px 28px 34px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(250, 220, 170, 0.16), transparent 52%),
+    radial-gradient(circle at 84% 86%, rgba(232, 152, 206, 0.14), transparent 54%),
+    linear-gradient(160deg, rgba(13, 24, 54, 0.92), rgba(24, 24, 56, 0.94));
+  border: 1px solid rgba(242, 214, 162, 0.52);
+  box-shadow:
+    0 28px 74px rgba(2, 5, 18, 0.8),
+    0 0 46px rgba(244, 212, 158, 0.15),
+    inset 0 0 0 6px rgba(255, 248, 234, 0.028),
+    inset 0 0 0 7px rgba(242, 214, 162, 0.24);
+  transform: translateY(12px) scale(0.96);
+  opacity: 0;
+  transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.65s ease;
+}
+
+.final-letter-stage.open .final-letter-card {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+/* 约 0.9 秒「拍立得显影」：由轻微虚化到清晰渐入 */
+.final-letter-develop {
+  filter: blur(6px);
+  opacity: 0.12;
+  transition: filter 0.92s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.92s ease;
+}
+
+.final-letter-stage.developed .final-letter-develop {
+  filter: blur(0px);
+  opacity: 1;
+}
+
+.final-letter-emblem {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+  color: rgba(248, 226, 182, 0.84);
+}
+
+.polaroid-line-icon {
+  width: 34px;
+  height: 30px;
+  display: block;
+  filter: drop-shadow(0 0 10px rgba(250, 224, 174, 0.42));
+}
+
+/* 第一段：顶部略微提亮暖金色，作惊喜开场 */
+.final-letter-lead {
+  font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: clamp(16px, 4.3vw, 19.5px);
+  line-height: 1.7;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: #fce2aa;
+  margin-bottom: 20px;
+  text-shadow: 0 0 16px rgba(252, 220, 156, 0.34);
+}
+
+/* 第二段：柔和暖白正文，精致竖版信笺字号与宽裕行距，禁用 word-break: keep-all 防止窄屏溢出 */
+.final-letter-body {
+  font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: clamp(15px, 4.05vw, 17.5px);
+  line-height: 2.22;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: rgba(252, 247, 238, 0.94);
+  white-space: pre-line;
+  word-break: normal;
+  overflow-wrap: break-word;
+  margin-bottom: 26px;
+  text-shadow: 0 1px 10px rgba(6, 12, 32, 0.55);
+}
+
+/* 第三段：独立成行，略微放大、温暖收尾 */
+.final-letter-closing {
+  font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: clamp(18.5px, 5vw, 22.5px);
+  line-height: 1.65;
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: #fff6e4;
+  margin-bottom: 22px;
+  text-shadow:
+    0 0 18px rgba(252, 226, 174, 0.38),
+    0 2px 10px rgba(6, 10, 28, 0.65);
+}
+
+/* 底部右下角极淡落款 */
+.final-letter-sign {
+  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-align: right;
+  color: rgba(236, 228, 214, 0.44);
+  padding-right: 4px;
+}
+
+@media (max-width: 440px) {
+  .final-letter-card {
+    padding: 36px 22px 28px;
+  }
+
+  .final-letter-body {
+    letter-spacing: 0.025em;
+  }
+}

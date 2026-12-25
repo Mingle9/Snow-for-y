@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#030816" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="description" content="Y Merry Christmas · 予忆，今晚的雪只为你落下" />
+  <meta property="og:title" content="Y Merry Christmas" />
+  <meta property="og:description" content="点开雾气玻璃，收下这棵只属于你的冬夜圣诞树 ❄" />
+  <meta property="og:image" content="./assets/photos/photo_1.jpg" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2307122a'/%3E%3Cpath d='M32 10l5.6 14.8L53 26.2 40.8 36l3.7 15.2L32 43l-12.5 8.2L23.2 36 11 26.2l15.4-1.4z' fill='%23ffe39e'/%3E%3C/svg%3E" />
+  <title>Y Merry Christmas</title>
+  <link rel="stylesheet" href="./style.css?v=15" />
+</head>
+<body>
+  <!-- 1. 底层：暗夜蓝粉油画夜空 + 暖光路灯 + 原版可爱 Q 版双人玩偶 + 3D 细雪散景 -->
+  <canvas id="scene-canvas" aria-label="Christmas Scene"></canvas>
+
+  <!-- 2. 原生 Retina 像素级超清层：Snowletter 立体银杉 + 7 张隐藏挂卡 + 8 个可拆礼盒 -->
+  <canvas id="tree-canvas" class="tree-canvas" aria-hidden="true"></canvas>
+
+  <!-- 3. 柔和油画布编织肌理 -->
+  <div class="oil-canvas-grain" aria-hidden="true"></div>
+
+  <!-- 3.5 左上角 Leo & 右下角 Q 原版艺术签名 + 偏左上角金色花体 Merry Christmas 艺术字（金星点亮后柔和淡入） -->
+  <div class="corner-signature sig-top-left" aria-hidden="true">
+    <img src="./assets/sig_leo.png" alt="" draggable="false" />
+  </div>
+  <div id="sky-greeting" class="sky-greeting" aria-hidden="true">
+    <span class="sky-greeting-text">Merry Christmas</span>
+    <span class="sky-greeting-glint">✦</span>
+  </div>
+  <div class="corner-signature sig-bottom-right" aria-hidden="true">
+    <img src="./assets/sig_q.png" alt="" draggable="false" />
+  </div>
+
+  <!-- 4. 开场起雾玻璃实时擦除手写层（双画布零跳变：底层柔淡磨砂背景层 + 上层钴蓝冷霜水珠层） -->
+  <div id="intro-glass-pane" class="intro-glass-pane" aria-hidden="true">
+    <canvas id="intro-glass-blur-canvas"></canvas>
+    <canvas id="intro-glass-canvas"></canvas>
+  </div>
+
+  <!-- 4.5 开场极简浪漫音频解锁引导层（轻触即同步解锁 BGM 并启动起雾手写动画，100% 兼容微信 iOS/Android） -->
+  <div id="entry-veil" class="entry-veil" role="button" tabindex="0" aria-label="予忆，今晚的雪只为你落下">
+    <div class="entry-veil-inner">
+      <div class="entry-veil-line"></div>
+      <p class="entry-veil-title">予忆，今晚的雪只为你落下 <span class="entry-veil-spark">✨</span></p>
+      <div class="entry-veil-line"></div>
+    </div>
+  </div>
+
+  <!-- 4.7 右上角低调常驻「最终大礼」微光回看图标（首次关闭最终短笺后现身，随时重温） -->
+  <button id="final-gift-replay" class="final-gift-replay hidden" type="button" aria-label="回看最终纪念短笺">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="10" width="17" height="10.5" rx="1.6" />
+      <rect x="2.5" y="6.5" width="19" height="3.5" rx="1" />
+      <line x1="12" y1="6.5" x2="12" y2="20.5" />
+      <path d="M12 6.5C12 4.2 10.1 2.8 8.4 3.4C6.9 3.9 7.2 6.5 12 6.5Z" />
+      <path d="M12 6.5C12 4.2 13.9 2.8 15.6 3.4C17.1 3.9 16.8 6.5 12 6.5Z" />
+    </svg>
+  </button>
+
+  <!-- 4.8 右上角极低调静音/播放小音符按钮 -->
+  <button id="bgm-toggle" class="bgm-toggle hidden" type="button" aria-label="切换音乐静音">
+    <svg class="bgm-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 18V6l11-2v12" />
+      <circle cx="6.5" cy="18" r="2.5" />
+      <circle cx="17.5" cy="16" r="2.5" />
+    </svg>
+    <svg class="bgm-icon-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 18V6l11-2v12" opacity="0.45" />
+      <circle cx="6.5" cy="18" r="2.5" opacity="0.45" />
+      <circle cx="17.5" cy="16" r="2.5" opacity="0.45" />
+      <line x1="3" y1="3" x2="21" y2="21" />
+    </svg>
+  </button>
+
+  <!-- 5. 单张隐藏照片 2.15 秒超慢 3D 翻转揭示层（原宽高比无裁切暖白拍立得风） -->
+  <div id="photo-stage" class="photo-stage hidden" role="dialog" aria-modal="true">
+    <div id="photo-flip-mover" class="photo-flip-mover">
+      <div id="photo-flip-card" class="photo-flip-card">
+        <div class="flip-face flip-back" aria-hidden="true">
+          <div class="flip-back-emblem">❄</div>
+        </div>
+        <div class="flip-face flip-front">
+          <div class="polaroid-media">
+            <img id="photo-img" src="" alt="" />
+          </div>
+          <div id="photo-caption" class="photo-caption"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 拆礼盒后从盒中优雅浮起的一句话祝福卡 -->
+  <div id="gift-stage" class="gift-stage hidden" role="dialog" aria-modal="true">
+    <div id="gift-note-card" class="gift-note-card">
+      <div class="gift-note-spark">✦</div>
+      <p id="gift-note-text" class="gift-note-text"></p>
+    </div>
+  </div>
+
+  <!-- 7. 拆完 8 个礼盒压轴触发：浮空最终大礼盒（深蓝绒面 + 鎏金丝带蝴蝶结 + 呼吸光环） -->
+  <div id="final-gift-stage" class="final-gift-stage hidden" role="dialog" aria-modal="true" aria-label="还有最后一份礼物，轻触拆开">
+    <div id="final-gift-wrap" class="final-gift-wrap">
+      <div class="final-gift-halo" aria-hidden="true"></div>
+      <button id="final-gift-box" class="final-gift-box" type="button" aria-label="拆开最终礼物">
+        <svg class="final-gift-svg" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="fgVelvetFront" x1="26" y1="68" x2="112" y2="154" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#223b6c" />
+              <stop offset="55%" stop-color="#132447" />
+              <stop offset="100%" stop-color="#0a142c" />
+            </linearGradient>
+            <linearGradient id="fgVelvetSide" x1="112" y1="68" x2="156" y2="146" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#15284f" />
+              <stop offset="100%" stop-color="#071024" />
+            </linearGradient>
+            <linearGradient id="fgVelvetTop" x1="34" y1="42" x2="148" y2="78" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#37578f" />
+              <stop offset="60%" stop-color="#1f3765" />
+              <stop offset="100%" stop-color="#14264a" />
+            </linearGradient>
+            <linearGradient id="fgGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fff7dc" />
+              <stop offset="42%" stop-color="#f3d28e" />
+              <stop offset="78%" stop-color="#c99b56" />
+              <stop offset="100%" stop-color="#ffecc0" />
+            </linearGradient>
+            <linearGradient id="fgGoldDark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e5c17d" />
+              <stop offset="100%" stop-color="#9c753d" />
+            </linearGradient>
+          </defs>
+          <!-- 礼盒盒身正面与右侧透视面 -->
+          <polygon points="34,74 114,84 114,152 34,140" fill="url(#fgVelvetFront)" />
+          <polygon points="114,84 150,64 150,130 114,152" fill="url(#fgVelvetSide)" />
+          <!-- 盒盖下方柔和阴影 -->
+          <polygon points="34,74 114,84 114,91 34,81" fill="rgba(3,8,20,0.48)" />
+          <polygon points="114,84 150,64 150,71 114,91" fill="rgba(2,6,16,0.52)" />
+          <!-- 盒身鎏金竖向丝带 -->
+          <polygon points="67,78 81,80 81,147 67,145" fill="url(#fgGold)" />
+          <polygon points="127,76 138,70 138,137 127,144" fill="url(#fgGoldDark)" />
+          <!-- 立体盒盖 -->
+          <polygon points="28,60 116,71 116,84 28,73" fill="url(#fgVelvetFront)" />
+          <polygon points="116,71 155,50 155,63 116,84" fill="url(#fgVelvetSide)" />
+          <polygon points="28,60 68,41 155,50 116,71" fill="url(#fgVelvetTop)" />
+          <!-- 盒盖交叉鎏金缎带 -->
+          <polygon points="65,65 82,67 121,47 105,45" fill="url(#fgGold)" />
+          <polygon points="48,51 135,61 144,56 58,46" fill="url(#fgGold)" />
+          <polygon points="65,65 82,67 82,80 65,78" fill="url(#fgGold)" />
+          <polygon points="131,63 142,57 142,70 131,76" fill="url(#fgGoldDark)" />
+          <!-- 盒盖精致高光微边 -->
+          <polyline points="29,60 116,71 154,50" stroke="rgba(255,244,218,0.45)" stroke-width="1" fill="none" />
+          <!-- 顶部鎏金立体蝴蝶结 -->
+          <path d="M92,55 C74,36 52,39 58,52 C63,62 82,58 92,55 Z" fill="url(#fgGold)" stroke="rgba(255,250,235,0.5)" stroke-width="0.7" />
+          <path d="M92,55 C110,33 134,36 128,50 C123,60 103,58 92,55 Z" fill="url(#fgGold)" stroke="rgba(255,250,235,0.5)" stroke-width="0.7" />
+          <path d="M89,56 C80,64 74,70 69,75" stroke="url(#fgGold)" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M96,56 C106,63 113,68 120,73" stroke="url(#fgGold)" stroke-width="3.2" stroke-linecap="round" />
+          <ellipse cx="92.5" cy="54.5" rx="6.2" ry="4.5" fill="#fff3d2" stroke="#c89a56" stroke-width="0.8" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 7.5 拍立得柔光快门闪烁层（持续约 0.35s，暖白最高 opacity 0.45 平滑淡出） -->
+  <div id="polaroid-flash" class="polaroid-flash" aria-hidden="true"></div>
+
+  <!-- 8. 最终纪念短笺卡片（磨砂暗夜蓝玻璃 + 双层极细香槟金框 + 0.9s 拍立得显影渐入） -->
+  <div id="final-letter-stage" class="final-letter-stage hidden" role="dialog" aria-modal="true" aria-label="最终纪念短笺">
+    <div id="final-letter-card" class="final-letter-card">
+      <div class="final-letter-develop">
+        <div class="final-letter-emblem" aria-hidden="true">
+          <svg class="polaroid-line-icon" viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="6" width="28" height="21" rx="3.2" />
+            <circle cx="18" cy="16.5" r="5.2" />
+            <circle cx="18" cy="16.5" r="2.1" opacity="0.65" />
+            <rect x="24.5" y="9.5" width="3.5" height="2.2" rx="0.6" />
+            <line x1="8.5" y1="10.6" x2="11.5" y2="10.6" />
+            <path d="M31.5 3.5L32.3 5.2L34 6L32.3 6.8L31.5 8.5L30.7 6.8L29 6L30.7 5.2Z" fill="currentColor" stroke="none" opacity="0.85" />
+          </svg>
+        </div>
+
+        <p class="final-letter-lead">圣诞小礼物已经塞到快递站啦</p>
+
+        <p class="final-letter-body">拍立得正如其名，
+给予了相片现在的故事和时间的意义，
+有点可惜之前留下的太少，
+希望它未来可以留下你开心的时刻，</p>
+
+        <p class="final-letter-closing">殷女士，圣诞快乐</p>
+
+        <p class="final-letter-sign">Q · 2026.12</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=17"></script>
+</body>
+</html>
